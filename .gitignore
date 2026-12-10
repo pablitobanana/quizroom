@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+.env
+.env.local
+src/generated
+playwright-report
+test-results
+coverage
+*.tsbuildinfo
+next-env.d.ts
+quizroom.zip

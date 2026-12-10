@@ -1,0 +1,230 @@
+// Quizroom — schéma de données
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Authentification (Better Auth) ----------
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  quizzes       Quiz[]
+  liveSessions  LiveSession[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// ---------- Questionnaires ----------
+
+enum QuizStatus {
+  DRAFT
+  READY
+  ARCHIVED
+}
+
+model Quiz {
+  id            String      @id @default(cuid())
+  ownerId       String
+  owner         User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title         String      @db.VarChar(150)
+  description   String      @default("") @db.VarChar(1000)
+  status        QuizStatus  @default(DRAFT)
+  /// Questions au format QuestionSchema (voir src/lib/quiz/schema.ts)
+  questions     Json        @default("[]")
+  questionCount Int         @default(0)
+  revision      Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  liveSessions  LiveSession[]
+
+  @@index([ownerId, updatedAt])
+}
+
+// ---------- Sessions en direct ----------
+
+enum SessionPhase {
+  LOBBY
+  QUESTION_OPEN
+  QUESTION_CLOSED
+  REVEAL
+  LEADERBOARD
+  ENDED
+}
+
+model LiveSession {
+  id                  String       @id @default(cuid())
+  hostId              String
+  host                User         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  quizId              String?
+  quiz                Quiz?        @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  title               String       @db.VarChar(150)
+  /// Code de salle : renseigné tant que la session n'est pas terminée (unique parmi les sessions actives)
+  activeCode          String?      @unique @db.VarChar(8)
+  /// Code historique (conservé après la fin, non unique)
+  code                String       @db.VarChar(8)
+  /// Instantané des paramètres de session
+  settings            Json
+  /// Instantané des questions au lancement
+  questions           Json
+  phase               SessionPhase @default(LOBBY)
+  currentIndex        Int          @default(-1)
+  locked              Boolean      @default(false)
+  /// Jeton d'accès à la projection (lecture seule, révocable par rotation)
+  projectionToken     String       @unique
+  /// Version incrémentée à chaque transition (concurrence optimiste)
+  stateVersion        Int          @default(0)
+  createdAt           DateTime     @default(now())
+  startedAt           DateTime?
+  endedAt             DateTime?
+  rounds              Round[]
+  players             Player[]
+
+  @@index([hostId, createdAt])
+}
+
+enum RoundStatus {
+  OPEN
+  CLOSED
+  REVEALED
+}
+
+model Round {
+  id           String      @id @default(cuid())
+  sessionId    String
+  session      LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  index        Int
+  status       RoundStatus @default(OPEN)
+  /// Ordre d'affichage des choix / éléments (identifiants)
+  displayOrder Json        @default("[]")
+  durationMs   Int
+  openedAt     DateTime    @default(now())
+  endsAt       DateTime
+  closedAt     DateTime?
+  revealedAt   DateTime?
+  /// Nombre de joueurs attendus à l'ouverture
+  expectedCount Int        @default(0)
+  answers      Answer[]
+
+  @@unique([sessionId, index])
+}
+
+enum PlayerStatus {
+  ACTIVE
+  KICKED
+}
+
+model Player {
+  id            String       @id @default(cuid())
+  sessionId     String
+  session       LiveSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  nickname      String       @db.VarChar(24)
+  /// Pseudo normalisé pour l'unicité (minuscules, sans accents)
+  nicknameKey   String       @db.VarChar(24)
+  /// Empreinte SHA-256 du jeton de participation (jamais stocké en clair)
+  tokenHash     String       @unique
+  status        PlayerStatus @default(ACTIVE)
+  /// Première manche à laquelle le joueur peut répondre
+  firstRound    Int          @default(0)
+  joinedAt      DateTime     @default(now())
+  kickedAt      DateTime?
+  answers       Answer[]
+
+  @@unique([sessionId, nicknameKey])
+  @@index([sessionId, status])
+}
+
+enum Moderation {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Answer {
+  id          String     @id @default(cuid())
+  roundId     String
+  round       Round      @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  playerId    String
+  player      Player     @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// Réponse brute validée (identifiants de choix, texte, valeur…)
+  value       Json
+  receivedAt  DateTime   @default(now())
+  elapsedMs   Int
+  isCorrect   Boolean?
+  basePoints  Int        @default(0)
+  speedBonus  Int        @default(0)
+  points      Int        @default(0)
+  moderation  Moderation @default(NONE)
+
+  @@unique([roundId, playerId])
+  @@index([playerId])
+}

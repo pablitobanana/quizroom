@@ -1,0 +1,46 @@
+# Services locaux. Usage courant :
+#   docker compose up -d db mail      # PostgreSQL + Mailpit, l'application tourne avec `npm run dev`
+#   docker compose --profile app up -d --build   # tout en conteneurs (application sur http://localhost:3000)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: quizroom
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # interface web
+
+  app:
+    profiles: ["app"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/quizroom?schema=public
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change-me-change-me-change-me-change-me}
+      SMTP_URL: smtp://mail:1025
+      DEMO_MODE: ${DEMO_MODE:-1}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "3000:3000"
+    # Applique les migrations et charge les données de démonstration puis démarre le serveur.
+    command: sh -c "npx prisma migrate deploy && npx tsx prisma/seed.ts && node dist/server.js"
+
+volumes:
+  pgdata:
