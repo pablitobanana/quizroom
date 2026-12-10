@@ -19,12 +19,12 @@ export const GET = handler(async (req: Request) => {
   return NextResponse.json({ code: s.code, title: s.title, open, started: s.phase !== "LOBBY" });
 });
 
-const Body = z.object({ code: z.string().max(20), nickname: z.string().max(60) });
+const Body = z.object({ code: z.string().max(20), nickname: z.string().max(60), avatar: z.string().max(24).optional() });
 
 export const POST = handler(async (req: Request) => {
   limit(req, "join", 20, 60_000);
   const body = await readJson(req, Body, 2048);
-  const r = await joinSession(body.code, body.nickname);
+  const r = await joinSession(body.code, body.nickname, body.avatar);
   const res = NextResponse.json({ sessionId: r.sessionId, nickname: r.nickname });
   res.cookies.set(`${PLAYER_COOKIE_PREFIX}${r.sessionId}`, r.token, {
     httpOnly: true,

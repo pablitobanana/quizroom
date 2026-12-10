@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarEmoji } from "@/lib/avatars";
 import { useEffect, useState } from "react";
 import type { ProjectionView, PublicQuestion, Reveal } from "@/lib/session/views";
 import { useLive, useRemaining } from "@/hooks/useLive";
@@ -77,8 +78,9 @@ function Stage({ view, offset, host }: { view: ProjectionView; offset: number; h
             </p>
             <ul className="flex flex-wrap gap-3" aria-label="Participants présents">
               {view.lobbyPlayers.map((n) => (
-                <li key={n} className="animate-pop rounded-full bg-white px-5 py-2 text-2xl font-bold shadow-sm ring-1 ring-line">
-                  {n}
+                <li key={n.nickname} className="flex animate-pop items-center gap-2 rounded-full bg-white px-5 py-2 text-2xl font-bold shadow-sm ring-1 ring-line">
+                  {avatarEmoji(n.avatar) && <span aria-hidden className="text-3xl">{avatarEmoji(n.avatar)}</span>}
+                  {n.nickname}
                 </li>
               ))}
               {view.lobbyPlayers.length === 0 && <li className="text-2xl text-muted">En attente des premiers participants…</li>}

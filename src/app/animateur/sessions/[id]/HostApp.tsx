@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { HostView } from "@/lib/session/views";
 import { QUESTION_TYPE_LABELS } from "@/lib/quiz/schema";
 import { describeCorrect } from "@/lib/session/answers";
+import { avatarEmoji } from "@/lib/avatars";
 import { useLive, useRemaining } from "@/hooks/useLive";
 import { ChoiceResults, ConnectionBanner, Countdown, Leaderboard, PHASE_LABEL, QrCode, ResultsFootnote, ScaleResults, WordCloud } from "@/components/live/parts";
 import { Badge, Button, ButtonLink, Card, ConfirmDialog, cx, Spinner, Toggle } from "@/components/ui";
@@ -172,6 +173,7 @@ export function HostApp({ sessionId }: { sessionId: string }) {
                 {view.players.map((p) => (
                   <li key={p.id} className={cx("flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm", p.status === "KICKED" && "opacity-50")}>
                     <span className={cx("h-2.5 w-2.5 shrink-0 rounded-full", p.connected ? "bg-ok" : "bg-ink/25")} aria-hidden />
+                    {avatarEmoji(p.avatar) && <span aria-hidden>{avatarEmoji(p.avatar)}</span>}
                     <span className="min-w-0 flex-1 truncate font-semibold">
                       {p.nickname}
                       <span className="sr-only">{p.connected ? " (connecté)" : " (déconnecté)"}</span>

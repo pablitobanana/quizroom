@@ -97,7 +97,7 @@ type Common = {
 
 export type ProjectionView = Common & {
   role: "projection";
-  lobbyPlayers: string[];
+  lobbyPlayers: { nickname: string; avatar: string }[];
   question: PublicQuestion | null;
   round: RoundInfo | null;
   answeredCount: number;
@@ -118,7 +118,7 @@ export type PlayerAnswerInfo = {
 
 export type PlayerView = Common & {
   role: "player";
-  me: { id: string; nickname: string; score: number | null; rank: number | null; kicked: boolean; waitingNextRound: boolean };
+  me: { id: string; nickname: string; avatar: string; score: number | null; rank: number | null; kicked: boolean; waitingNextRound: boolean };
   question: PublicQuestion | null;
   round: RoundInfo | null;
   myAnswer: PlayerAnswerInfo | null;
@@ -136,6 +136,7 @@ export type PlayerView = Common & {
 export type HostPlayer = {
   id: string;
   nickname: string;
+  avatar: string;
   connected: boolean;
   status: "ACTIVE" | "KICKED";
   score: number;
@@ -258,7 +259,7 @@ export function projectionView(ctx: SessionContext): ProjectionView {
   return {
     ...common(ctx),
     role: "projection",
-    lobbyPlayers: ctx.players.filter((p) => p.status === "ACTIVE").map((p) => p.nickname),
+    lobbyPlayers: ctx.players.filter((p) => p.status === "ACTIVE").map((p) => ({ nickname: p.nickname, avatar: p.avatar ?? "" })),
     question: q && r && !ended ? publicQuestion(q, r.index, s.questions.length, r.displayOrder) : null,
     round: ended ? null : roundInfo(r),
     answeredCount: counts.answered,
@@ -329,6 +330,7 @@ export function playerView(ctx: SessionContext, playerId: string): PlayerView | 
     me: {
       id: me.id,
       nickname: me.nickname,
+      avatar: me.avatar ?? "",
       score: competitive ? (mine?.score ?? 0) : null,
       rank: showRank && (s.phase === "LEADERBOARD" || ended) ? (mine?.rank ?? null) : null,
       kicked: me.status === "KICKED",
@@ -383,6 +385,7 @@ export function hostView(ctx: SessionContext, projectionBase: string): HostView 
     players: ctx.players.map((p) => ({
       id: p.id,
       nickname: p.nickname,
+      avatar: p.avatar ?? "",
       connected: ctx.connected.has(p.id),
       status: p.status,
       score: scores.get(p.id) ?? 0,

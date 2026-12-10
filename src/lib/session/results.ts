@@ -23,6 +23,7 @@ export type AnswerRecord = {
 export type PlayerRecord = {
   id: string;
   nickname: string;
+  avatar?: string;
   status: "ACTIVE" | "KICKED";
   firstRound: number;
   joinedAt: number;
@@ -170,6 +171,7 @@ export function computeRoundResults(
 export type LeaderboardEntry = {
   playerId: string;
   nickname: string;
+  avatar: string;
   score: number;
   correct: number;
   rank: number;
@@ -177,11 +179,11 @@ export type LeaderboardEntry = {
   gained: number;
 };
 
-type Totals = { playerId: string; nickname: string; joinedAt: number; score: number; correct: number };
+type Totals = { playerId: string; nickname: string; avatar?: string; joinedAt: number; score: number; correct: number };
 
 function totals(players: PlayerRecord[], answers: AnswerRecord[], countedRounds: Set<number>): Totals[] {
   const active = players.filter((p) => p.status === "ACTIVE");
-  const map = new Map<string, Totals>(active.map((p) => [p.id, { playerId: p.id, nickname: p.nickname, joinedAt: p.joinedAt, score: 0, correct: 0 }]));
+  const map = new Map<string, Totals>(active.map((p) => [p.id, { playerId: p.id, nickname: p.nickname, avatar: p.avatar ?? "", joinedAt: p.joinedAt, score: 0, correct: 0 }]));
   for (const a of answers) {
     if (!countedRounds.has(a.roundIndex)) continue;
     const t = map.get(a.playerId);
@@ -231,6 +233,7 @@ export function computeLeaderboard(players: PlayerRecord[], answers: AnswerRecor
   return current.map((t) => ({
     playerId: t.playerId,
     nickname: t.nickname,
+    avatar: t.avatar ?? "",
     score: t.score,
     correct: t.correct,
     rank: t.rank,

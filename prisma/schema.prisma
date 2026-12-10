@@ -189,6 +189,8 @@ model Player {
   nickname      String       @db.VarChar(24)
   /// Pseudo normalisé pour l'unicité (minuscules, sans accents)
   nicknameKey   String       @db.VarChar(24)
+  /// Identifiant d'avatar choisi (voir src/lib/avatars.ts)
+  avatar        String       @default("") @db.VarChar(24)
   /// Empreinte SHA-256 du jeton de participation (jamais stocké en clair)
   tokenHash     String       @unique
   status        PlayerStatus @default(ACTIVE)

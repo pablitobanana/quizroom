@@ -19,6 +19,7 @@ import { prisma } from "./db";
 import { env } from "./env";
 import { connectedPlayers, live } from "./live-registry";
 import { checkNickname } from "./nickname";
+import { isAvatarId, randomAvatarId } from "@/lib/avatars";
 import { hashToken, newRoomCode, newToken, normalizeRoomCode } from "./tokens";
 
 type Tx = Prisma.TransactionClient;
@@ -159,7 +160,7 @@ export async function loadContext(sessionId: string, db: Tx | typeof prisma = pr
       endsAt: r.endsAt.getTime(),
       closedAt: r.closedAt?.getTime() ?? null,
     })),
-    players: players.map((p) => ({ id: p.id, nickname: p.nickname, status: p.status, firstRound: p.firstRound, joinedAt: p.joinedAt.getTime() })),
+    players: players.map((p) => ({ id: p.id, nickname: p.nickname, avatar: p.avatar, status: p.status, firstRound: p.firstRound, joinedAt: p.joinedAt.getTime() })),
     answers: answers.map(
       (a): AnswerRecord => ({
         id: a.id,
@@ -191,7 +192,7 @@ export async function findSessionByCode(rawCode: string) {
   return prisma.liveSession.findUnique({ where: { activeCode: code }, select: { id: true, title: true, phase: true, locked: true, settings: true, code: true } });
 }
 
-export async function joinSession(rawCode: string, rawNickname: string): Promise<{ sessionId: string; playerId: string; token: string; nickname: string }> {
+export async function joinSession(rawCode: string, rawNickname: string, rawAvatar?: string): Promise<{ sessionId: string; playerId: string; token: string; nickname: string }> {
   const found = await findSessionByCode(rawCode);
   if (!found) throw new LiveError("invalid_code", "Code de salle inconnu. Vérifiez les caractères saisis.");
   const nick = checkNickname(rawNickname);
@@ -212,6 +213,7 @@ export async function joinSession(rawCode: string, rawNickname: string): Promise
           sessionId: s.id,
           nickname: nick.nickname,
           nicknameKey: nick.key,
+          avatar: isAvatarId(rawAvatar) ? rawAvatar : randomAvatarId(),
           tokenHash: hashToken(token),
           firstRound: s.phase === "LOBBY" ? 0 : s.currentIndex + 1,
         },

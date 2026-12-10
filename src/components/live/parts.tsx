@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarEmoji } from "@/lib/avatars";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import type { LeaderboardEntry, RoundResults } from "@/lib/session/results";
@@ -223,6 +224,7 @@ export function Leaderboard({ entries, highlight, big, limit }: { entries: Leade
             )}
           >
             <span className={cx("tabular w-10 font-black", big && "w-14")}>{e.rank}</span>
+            {avatarEmoji(e.avatar) && <span aria-hidden>{avatarEmoji(e.avatar)}</span>}
             <span className="min-w-0 flex-1 truncate font-semibold">{e.nickname}</span>
             {delta !== 0 && (
               <span className={cx("text-xs font-bold", big && "text-base", e.playerId === highlight ? "text-white" : delta > 0 ? "text-ok" : "text-danger")}>
@@ -254,6 +256,11 @@ export function Podium({ entries }: { entries: LeaderboardEntry[] }) {
           <div key={i} className="flex w-44 animate-rise flex-col items-center gap-2" style={{ animationDelay: `${(2 - i) * 0.4}s` }}>
             {group.map((e) => (
               <div key={e.playerId} className="text-center">
+                {avatarEmoji(e.avatar) && (
+                  <p className="text-5xl" aria-hidden>
+                    {avatarEmoji(e.avatar)}
+                  </p>
+                )}
                 <p className="max-w-44 truncate text-2xl font-black">{e.nickname}</p>
                 <p className="tabular text-lg text-muted">{e.score.toLocaleString("fr-FR")} pts</p>
               </div>

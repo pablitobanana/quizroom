@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarEmoji } from "@/lib/avatars";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { PlayerView } from "@/lib/session/views";
@@ -74,7 +75,7 @@ export function PlayerApp({ sessionId }: { sessionId: string }) {
   };
 
   return (
-    <Shell nickname={view.me.nickname} score={view.me.score} status={status}>
+    <Shell nickname={view.me.nickname} avatar={view.me.avatar} score={view.me.score} status={status}>
       <ConnectionBanner status={status} />
       <p ref={live} className="sr-only" aria-live="polite">
         {phaseAnnouncement(view)}
@@ -114,6 +115,11 @@ function Body({
   if (view.phase === "LOBBY")
     return (
       <Message title={`Bienvenue, ${view.me.nickname} !`} tone="ok">
+        {avatarEmoji(view.me.avatar) && (
+          <p aria-hidden className="mb-3 animate-pop text-7xl">
+            {avatarEmoji(view.me.avatar)}
+          </p>
+        )}
         <p>Vous êtes dans la salle. La partie commence dès que l&apos;animateur la lance.</p>
         <div aria-hidden className="mx-auto mt-8 flex justify-center gap-2">
           {[0, 1, 2].map((i) => (
@@ -343,7 +349,7 @@ function Message({ title, tone, children }: { title: string; tone: "ok" | "warn"
   );
 }
 
-function Shell({ children, nickname, score, status }: { children: React.ReactNode; nickname?: string; score?: number | null; status?: string }) {
+function Shell({ children, nickname, avatar, score, status }: { children: React.ReactNode; nickname?: string; avatar?: string; score?: number | null; status?: string }) {
   return (
     <div className="bg-dots min-h-dvh">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper/90 px-4 py-3 backdrop-blur">
@@ -353,6 +359,7 @@ function Shell({ children, nickname, score, status }: { children: React.ReactNod
         {nickname && (
           <div className="flex items-center gap-2 text-sm">
             <span className={cx("h-2.5 w-2.5 rounded-full", status === "connected" ? "bg-ok" : "bg-warn")} aria-hidden />
+            {avatarEmoji(avatar) && <span aria-hidden className="text-lg">{avatarEmoji(avatar)}</span>}
             <span className="max-w-32 truncate font-bold">{nickname}</span>
             {score !== null && score !== undefined && <span className="tabular rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-white">{score.toLocaleString("fr-FR")} pts</span>}
             <span className="sr-only">{status === "connected" ? "connecté" : "connexion interrompue"}</span>

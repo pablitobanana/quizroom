@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Player" ADD COLUMN "avatar" VARCHAR(24) NOT NULL DEFAULT '';

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, Button, ButtonLink, Card, Field, Input, Logo } from "@/components/ui";
+import { api, Button, ButtonLink, Card, cx, Field, Input, Logo } from "@/components/ui";
 import { LIMITS } from "@/lib/quiz/schema";
+import { AVATARS, avatarEmoji, avatarLabel, randomAvatarId } from "@/lib/avatars";
 
 type Room = { code: string; title: string; open: boolean; started: boolean };
 
@@ -13,6 +14,7 @@ export function JoinForm({ initialCode, resume }: { initialCode: string; resume:
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [room, setRoom] = useState<Room | null>(null);
   const [nickname, setNickname] = useState("");
+  const [avatar, setAvatar] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nickRef = useRef<HTMLInputElement>(null);
@@ -24,6 +26,7 @@ export function JoinForm({ initialCode, resume }: { initialCode: string; resume:
     try {
       const r = await api<Room>(`/api/join?code=${encodeURIComponent(c)}`);
       setRoom(r);
+      setAvatar((a) => a || randomAvatarId());
       setTimeout(() => nickRef.current?.focus(), 50);
     } catch (e) {
       setError((e as Error).message);
@@ -44,7 +47,7 @@ export function JoinForm({ initialCode, resume }: { initialCode: string; resume:
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ sessionId: string }>("/api/join", { method: "POST", json: { code: room?.code ?? code, nickname } });
+      const r = await api<{ sessionId: string }>("/api/join", { method: "POST", json: { code: room?.code ?? code, nickname, avatar } });
       router.push(`/jouer/${r.sessionId}`);
     } catch (err) {
       setError((err as Error).message);
@@ -117,6 +120,35 @@ export function JoinForm({ initialCode, resume }: { initialCode: string; resume:
                       <Input {...p} ref={nickRef} value={nickname} maxLength={LIMITS.nickname} onChange={(e) => setNickname(e.target.value)} autoComplete="nickname" className="h-14 text-lg" />
                     )}
                   </Field>
+                  <fieldset>
+                    <legend className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                      Votre avatar
+                      {avatar && (
+                        <span className="font-normal text-muted">
+                          : <span aria-hidden>{avatarEmoji(avatar)}</span> {avatarLabel(avatar)}
+                        </span>
+                      )}
+                    </legend>
+                    <div role="radiogroup" aria-label="Choisir un avatar" className="grid max-h-64 grid-cols-6 gap-1.5 overflow-y-auto rounded-xl border border-line bg-paper p-2">
+                      {AVATARS.map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={avatar === a.id}
+                          aria-label={a.label}
+                          title={a.label}
+                          onClick={() => setAvatar(a.id)}
+                          className={cx(
+                            "grid aspect-square place-items-center rounded-lg text-2xl transition",
+                            avatar === a.id ? "scale-110 bg-ember/15 ring-2 ring-ember" : "hover:bg-white",
+                          )}
+                        >
+                          <span aria-hidden>{a.emoji}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
                   <Button type="submit" size="lg" className="w-full" disabled={nickname.trim().length < 2} busy={busy}>
                     Entrer dans la salle
                   </Button>
