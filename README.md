@@ -89,6 +89,27 @@ L'application est servie sur <http://localhost:3000> ; le conteneur applique les
 
 ---
 
+## Mise en ligne pour une réunion (Render, gratuit)
+
+Le dépôt contient un fichier `render.yaml` qui crée tout automatiquement : la base PostgreSQL, le service web, le secret d'authentification et les migrations.
+
+1. Créez un compte sur <https://render.com> (connexion avec GitHub possible).
+2. **New +** → **Blueprint** → choisissez ce dépôt → **Apply**. Le premier déploiement prend environ 5 minutes.
+3. Ouvrez l'adresse affichée (du type `https://quizroom-xxxx.onrender.com`), cliquez sur **Espace animateur** → **Créer un compte**. Votre compte contient déjà les deux questionnaires d'exemple.
+4. Pendant la réunion : **Lancer** → **Ouvrir la salle** → **Ouvrir la projection** sur l'écran partagé. Vos collègues scannent le QR code ou ouvrent `https://…onrender.com/rejoindre` et saisissent le code : **aucun compte n'est nécessaire pour participer**.
+
+À savoir sur l'offre gratuite de Render :
+
+- le service se met en veille après 15 minutes sans visite ; le premier accès prend alors 30 à 60 secondes. **Ouvrez le site quelques minutes avant la réunion** ;
+- la base gratuite expire au bout de 30 jours (Render prévient par e-mail) ; exportez vos questionnaires en JSON si vous voulez les garder, ou passez à une offre payante ;
+- l'adresse publique est détectée automatiquement (`RENDER_EXTERNAL_URL`) ; avec un nom de domaine personnalisé, définissez `APP_URL` ;
+- sans `SMTP_URL`, la réinitialisation de mot de passe par e-mail n'est pas disponible en ligne ;
+- pour la génération par IA, ajoutez `ANTHROPIC_API_KEY` dans **Environment** du service.
+
+GitHub Pages ne convient pas : il n'héberge que des pages statiques, sans serveur ni temps réel.
+
+---
+
 ## Accès multi-appareils sur le réseau local
 
 Pour que des téléphones du même Wi-Fi rejoignent la salle :
@@ -107,10 +128,10 @@ Les connexions temps réel et les requêtes d'authentification provenant d'une o
 |---|---|---|
 | `DATABASE_URL` | oui | Connexion PostgreSQL. |
 | `BETTER_AUTH_SECRET` | oui | Secret de signature des sessions (32 caractères min. ; le serveur refuse de démarrer en production sinon). |
-| `APP_URL` | oui | URL publique : liens d'invitation, QR code, e-mails, cookies `Secure` si `https`. |
+| `APP_URL` | oui (sauf sur Render) | URL publique : liens d'invitation, QR code, e-mails, cookies `Secure` si `https`. |
 | `TRUSTED_ORIGINS` | non | Origines supplémentaires autorisées (séparées par des virgules). |
 | `PORT`, `HOST` | non | Écoute du serveur (3000, `0.0.0.0`). |
-| `TRUST_PROXY` | non | `1` derrière un reverse proxy de confiance : l'adresse client est lue dans `X-Forwarded-For` pour les limites de débit. |
+| `TRUST_PROXY` | non | `1` derrière un reverse proxy de confiance (Render, etc.) : l'adresse client est lue dans `X-Forwarded-For` pour les limites de débit. |
 | `SMTP_URL`, `MAIL_FROM` | non (oui en production) | Envoi des e-mails de réinitialisation. Sans `SMTP_URL` en développement, le lien est affiché dans la console du serveur (adresse masquée). |
 | `DEMO_MODE` | non | `1` : affiche l'encart de démonstration sur la page de connexion en production. |
 | `ANTHROPIC_API_KEY` | non | Active la génération par IA côté serveur. |

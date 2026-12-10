@@ -7,7 +7,8 @@ const list = (v: string | undefined) =>
 
 export const env = {
   get appUrl() {
-    return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+    // RENDER_EXTERNAL_URL est fourni automatiquement par l'hébergeur Render.
+    return (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000").replace(/\/$/, "");
   },
   /** Origines supplémentaires autorisées (accès depuis d'autres appareils du réseau local, proxy…). */
   get trustedOrigins() {

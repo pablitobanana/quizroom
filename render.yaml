@@ -1,0 +1,33 @@
+# Déploiement sur Render (https://render.com) : New + > Blueprint, puis choisir ce dépôt.
+# Crée une base PostgreSQL gratuite et le service web (Next.js + Socket.IO dans un seul processus).
+databases:
+  - name: quizroom-db
+    plan: free
+    databaseName: quizroom
+    user: quizroom
+
+services:
+  - type: web
+    name: quizroom
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    # Les migrations s'appliquent à chaque démarrage (sans effet si la base est à jour).
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: quizroom-db
+          property: connectionString
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      # APP_URL est déduit de RENDER_EXTERNAL_URL ; à définir seulement avec un nom de domaine personnalisé.
+      # ANTHROPIC_API_KEY (facultatif) : à saisir dans le tableau de bord Render pour activer la génération par IA.
+      - key: ANTHROPIC_API_KEY
+        sync: false

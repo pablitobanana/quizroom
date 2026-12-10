@@ -24,8 +24,10 @@ async function main() {
   await app.prepare();
 
   const httpServer = createServer((req, res) => {
-    // Adresse IP réelle de la connexion, utilisée pour la limitation de débit (écrase toute valeur cliente).
-    req.headers["x-quizroom-ip"] = req.socket.remoteAddress ?? "unknown";
+    // Adresse IP du client, utilisée pour la limitation de débit (écrase toute valeur cliente).
+    // Derrière un reverse proxy de confiance (TRUST_PROXY=1, ex. Render), elle vient de X-Forwarded-For.
+    const fwd = process.env.TRUST_PROXY === "1" ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0]?.trim() : "";
+    req.headers["x-quizroom-ip"] = fwd || req.socket.remoteAddress || "unknown";
     void handle(req, res);
   });
   attachRealtime(httpServer);

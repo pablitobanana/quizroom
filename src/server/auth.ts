@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { prisma } from "./db";
 import { env } from "./env";
 import { sendMail } from "./mailer";
+import { giveStarterQuizzes } from "./demo-quizzes";
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -27,6 +28,20 @@ export const auth = betterAuth({
         `Bonjour ${user.name},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`,
         `<p>Bonjour ${escapeHtml(user.name)},</p><p>Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :</p><p><a href="${escapeHtml(url)}">Réinitialiser mon mot de passe</a></p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>`,
       );
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Chaque nouvel animateur commence avec les deux questionnaires d'exemple.
+        async after(user) {
+          try {
+            await giveStarterQuizzes(user.id);
+          } catch (e) {
+            console.error("[auth] questionnaires d'exemple non créés", (e as Error).message);
+          }
+        },
+      },
     },
   },
   session: {
