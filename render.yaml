@@ -3,6 +3,8 @@
 databases:
   - name: quizroom-db
     plan: free
+    # Même région que le service web : l'adresse interne de la base n'est joignable que dans sa région.
+    region: frankfurt
     databaseName: quizroom
     user: quizroom
 
@@ -14,7 +16,7 @@ services:
     region: frankfurt
     buildCommand: npm ci && npm run build
     # Les migrations s'appliquent à chaque démarrage (sans effet si la base est à jour).
-    startCommand: npx prisma migrate deploy && npm start
+    startCommand: node scripts/migrate.mjs && npm start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION
