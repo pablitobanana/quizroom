@@ -32,6 +32,7 @@ export function HostApp({ sessionId }: { sessionId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | { kind: "finish" } | { kind: "kick"; id: string; nickname: string } | { kind: "rotate" }>(null);
   const [liveResults, setLiveResults] = useState(false);
+  const [showAnswer, setShowAnswer] = useState(false);
 
   if (error)
     return (
@@ -134,7 +135,7 @@ export function HostApp({ sessionId }: { sessionId: string }) {
             </Card>
           )}
 
-          <Stage view={view} offset={offset} liveResults={liveResults} setLiveResults={setLiveResults} onModerate={(ids, st) => send({ type: "moderate", answerIds: ids, status: st }, `mod-${ids.join()}`)} copy={copy} />
+          <Stage view={view} offset={offset} liveResults={liveResults} setLiveResults={setLiveResults} showAnswer={showAnswer} setShowAnswer={setShowAnswer} onModerate={(ids, st) => send({ type: "moderate", answerIds: ids, status: st }, `mod-${ids.join()}`)} copy={copy} />
         </div>
 
         <aside className="space-y-4">
@@ -255,6 +256,8 @@ function Stage({
   offset,
   liveResults,
   setLiveResults,
+  showAnswer,
+  setShowAnswer,
   onModerate,
   copy,
 }: {
@@ -262,6 +265,8 @@ function Stage({
   offset: number;
   liveResults: boolean;
   setLiveResults: (v: boolean) => void;
+  showAnswer: boolean;
+  setShowAnswer: (v: boolean) => void;
   onModerate: (ids: string[], status: "APPROVED" | "REJECTED" | "PENDING") => void;
   copy: (t: string, w: string) => void;
 }) {
@@ -352,12 +357,26 @@ function Stage({
           </p>
           {view.phase === "QUESTION_CLOSED" && <Badge tone="warn">Réponses closes</Badge>}
         </div>
-        {describeCorrect(full) && (
-          <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm">
-            <span className="font-bold text-ok">Bonne réponse (visible par vous seul) :</span> {describeCorrect(full)}
-          </p>
-        )}
-        {full.explanation && <p className="text-sm text-muted">Explication prévue : {full.explanation}</p>}
+        {(describeCorrect(full) || full.explanation) &&
+          (showAnswer || view.phase === "REVEAL" ? (
+            <div className="space-y-2">
+              {describeCorrect(full) && (
+                <p className="rounded-xl bg-ok-soft px-4 py-2 text-sm">
+                  <span className="font-bold text-ok">Bonne réponse :</span> {describeCorrect(full)}
+                </p>
+              )}
+              {full.explanation && <p className="text-sm text-muted">Explication prévue : {full.explanation}</p>}
+              {view.phase !== "REVEAL" && (
+                <Button size="sm" variant="ghost" onClick={() => setShowAnswer(false)}>
+                  Masquer la bonne réponse
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => setShowAnswer(true)}>
+              Afficher la bonne réponse
+            </Button>
+          ))}
       </Card>
 
       {results && (
